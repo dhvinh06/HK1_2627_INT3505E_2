@@ -1,0 +1,24 @@
+services:
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+  app:
+    build: .
+    ports:
+      - "8000:8000"
+    environment:
+      JWT_SECRET: ${JWT_SECRET:-soa-week10-super-secret-key-at-least-32-chars-2026}
+      DATABASE_URL: sqlite:////tmp/social_api.db
+      REDIS_URL: redis://redis:6379/0
+      FORCE_HTTPS: ${FORCE_HTTPS:-False}
+      ACCESS_TOKEN_TTL_SECONDS: 900
+      REFRESH_TOKEN_TTL_SECONDS: 2592000
+    depends_on:
+      redis:
+        condition: service_healthy

@@ -1,0 +1,23 @@
+groups:
+  - name: flask-api-slo-alerts
+    interval: 10s
+    rules:
+      - alert: ApiP95High
+        expr: histogram_quantile(0.95, sum by (le) (rate(flask_http_request_duration_seconds_bucket[2m]))) > 1
+        for: 1m
+        labels:
+          severity: warning
+          service: soa-flask-api
+        annotations:
+          summary: "High API p95 latency (> 1s)"
+          description: "p95 request latency is {{ $value | humanizeDuration }} (threshold > 1s) for at least 1 minute."
+
+      - alert: ApiHigh5xxRate
+        expr: (100 * sum(rate(flask_http_request_total{status=~"5.."}[2m])) / clamp_min(sum(rate(flask_http_request_total[2m])), 1e-6)) > 5
+        for: 1m
+        labels:
+          severity: critical
+          service: soa-flask-api
+        annotations:
+          summary: "High API 5xx error rate (> 5%)"
+          description: "5xx error rate is {{ $value | printf \"%.2f\" }}% (threshold > 5%) for at least 1 minute."
